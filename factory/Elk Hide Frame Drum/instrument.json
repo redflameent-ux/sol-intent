@@ -1,0 +1,12 @@
+{
+  "name": "Elk Hide Frame Drum",
+  "letRing": true,
+  "tuning": 440,
+  "articulations": [
+    { "name": "Hits", "zones": [
+      { "file": "Frame Drum Center Medium.flac", "root": 60, "lo": 60, "hi": 60, "velLo": 1,  "velHi": 95,  "gainDb": -4.0, "cents": -1590 },
+      { "file": "Frame Drum Center Hard.flac",   "root": 60, "lo": 60, "hi": 60, "velLo": 96, "velHi": 127, "gainDb": 0.0,  "cents": -1590 },
+      { "file": "Frame Drum Edge.flac",          "root": 62, "lo": 62, "hi": 62, "velLo": 1,  "velHi": 127, "gainDb": 0.0,  "cents": -1793 }
+    ] }
+  ]
+}

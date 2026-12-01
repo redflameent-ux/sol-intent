@@ -68,7 +68,7 @@ void SamplerVoice::startNote (int note, float velocity, juce::SynthesiserSound*,
         return;
     }
 
-    pos = 0.0;
+    pos = (double) zone->startSample;   // usually 0; later if the recording starts with silence
     octave = 0;
     chokeDone = false;
     outEnv = 0.0f;

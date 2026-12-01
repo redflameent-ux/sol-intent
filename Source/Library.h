@@ -34,6 +34,7 @@ struct ZoneSpec
     int velLo = 0, velHi = 127;
     float gainDb = 0.0f;
     float cents = 0.0f;         // fine tuning of this one recording, if it's a little sharp or flat
+    float startSec = 0.0f;      // where playing starts, to skip silence at the top of a recording
 };
 
 struct ArticulationSpec
@@ -67,6 +68,7 @@ struct Zone
     double sampleRate = 44100.0;
     void buildOctaves();
     float rootHz = 261.63f;             // what the recording really sounds at its root key (tuning included)
+    int startSample = 0;                // where playing starts (silence at the top skipped)
     int rootNote = 60, loKey = 60, hiKey = 60, loVel = 0, hiVel = 127;
     float gain = 1.0f;
 };
@@ -100,11 +102,13 @@ struct InstrumentInfo
     juce::String name, category;
     juce::File folder;                  // empty = built-in demo
     bool isDemo() const { return folder == juce::File(); }
+    bool isFactory() const;             // one of the sounds that come with the plugin (read-only)
 };
 
 namespace Library
 {
     juce::File defaultLibraryFolder();
+    juce::File factoryFolder();                     // the sounds the installer puts in (shared by every user)
     juce::File getLibraryFolder();                  // shared by every copy of the plugin
     void setLibraryFolder (const juce::File&);
     void ensureLibraryExists (const juce::File&);

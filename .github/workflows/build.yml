@@ -40,6 +40,7 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item -Recurse "build\SolIntent_artefacts\Release\VST3\Sol Intent.vst3" dist\
           Copy-Item "build\SolIntent_artefacts\Release\Standalone\Sol Intent.exe" dist\
+          Copy-Item -Recurse factory "dist\Factory Library"
           Compress-Archive -Path dist\* -DestinationPath Sol-Intent-Windows.zip -Force
 
       - uses: actions/upload-artifact@v4
@@ -83,7 +84,9 @@ jobs:
         run: |
           A=build/SolIntent_artefacts/Release
           ROOT=pkgroot
-          mkdir -p "$ROOT/Library/Audio/Plug-Ins/Components" "$ROOT/Library/Audio/Plug-Ins/VST3" "$ROOT/Applications"
+          mkdir -p "$ROOT/Library/Audio/Plug-Ins/Components" "$ROOT/Library/Audio/Plug-Ins/VST3" "$ROOT/Applications" \
+                   "$ROOT/Library/Application Support/Sol Intent"
+          cp -R factory "$ROOT/Library/Application Support/Sol Intent/Factory Library"
           cp -R "$A/AU/Sol Intent.component" "$ROOT/Library/Audio/Plug-Ins/Components/"
           cp -R "$A/VST3/Sol Intent.vst3"     "$ROOT/Library/Audio/Plug-Ins/VST3/"
           cp -R "$A/Standalone/Sol Intent.app" "$ROOT/Applications/"
@@ -91,8 +94,9 @@ jobs:
           codesign --force --deep -s - "$ROOT/Library/Audio/Plug-Ins/Components/Sol Intent.component"
           codesign --force --deep -s - "$ROOT/Library/Audio/Plug-Ins/VST3/Sol Intent.vst3"
           codesign --force --deep -s - "$ROOT/Applications/Sol Intent.app"
-          pkgbuild --root "$ROOT" --identifier com.solintent.sampler --version 0.15.0 --install-location / Sol-Intent-Mac.pkg
+          pkgbuild --root "$ROOT" --identifier com.solintent.sampler --version 0.16.0 --install-location / Sol-Intent-Mac.pkg
           (cd "$ROOT/Library/Audio/Plug-Ins" && zip -qry "$GITHUB_WORKSPACE/Sol-Intent-Mac.zip" "Components/Sol Intent.component" "VST3/Sol Intent.vst3")
+          (cd "$ROOT/Library/Application Support/Sol Intent" && zip -qry "$GITHUB_WORKSPACE/Sol-Intent-Mac.zip" "Factory Library")
 
       - name: Check the AU passes Apple's validator
         run: |
@@ -147,7 +151,8 @@ jobs:
           body: |
             **Windows:** download **Sol-Intent-Setup.exe**, double-click it, then rescan plugins in your DAW.
             **Mac (AU + VST3):** download **Sol-Intent-Mac.pkg**, right-click it and choose **Open** (it isn't signed with an Apple developer certificate yet), then rescan plugins.
-            The .zip files hold the same plugins if you'd rather copy them by hand.
+            Both installers include the built-in sounds. The .zip files hold the same plugins and a "Factory Library" folder if you'd rather copy them by hand
+            (Windows: put it in C:\ProgramData\Sol Intent - Mac: in /Library/Application Support/Sol Intent).
           prerelease: false
           make_latest: true
           files: |

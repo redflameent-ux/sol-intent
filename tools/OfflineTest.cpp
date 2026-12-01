@@ -1464,6 +1464,89 @@ int main (int argc, char** argv)
         }
     }
 
+    std::cout << "Built-in library (Cody's sounds)\n";
+    {
+        const File factory (File::getSpecialLocation (File::currentExecutableFile).getParentDirectory()
+                              .getChildFile ("../../../factory").getFullPathName());
+        CHECK (factory.isDirectory(), "the built-in sounds folder is in the project (" + factory.getFullPathName() + ")");
+        setenv ("SOL_FACTORY_DIR", factory.getFullPathName().toRawUTF8(), 1);
+        p.stopAllSound(); render (p, out, m, 2, bs);
+        p.rescanLibrary();
+        auto& list = p.getInstrumentList();
+        StringArray builtIn;
+        for (auto& info : list) if (info.category == "Built-in") builtIn.add (info.name);
+        CHECK (builtIn.joinIntoString (", ") == "Tibetan Bowls (Chromatic), Elk Hide Frame Drum, Nebula Textures, Shaman Rattles",
+               "they're listed under Built-in, after the bowls (" + builtIn.joinIntoString (", ") + ")");
+        const int drumIdx = p.findInList (factory.getChildFile ("Elk Hide Frame Drum"));
+        CHECK (drumIdx > 0 && list[(size_t) drumIdx].isFactory(), "and are marked as built-in (read-only on the MAP page)");
+
+        AudioFormatManager fmf; fmf.registerBasicFormats();
+        String err;
+        auto drum = sol::Library::load (list[(size_t) drumIdx], fmf, err);
+        CHECK (drum != nullptr && err.isEmpty(), "the frame drum loads" + (err.isEmpty() ? String() : ": " + err));
+        if (drum != nullptr)
+        {
+            auto* a = drum->get (0);
+            int rr = 0;
+            auto* soft = a->findZone (60, 70, rr);
+            auto* hard = a->findZone (60, 120, rr);
+            auto* edge = a->findZone (62, 100, rr);
+            CHECK (soft != nullptr && hard != nullptr && soft->fileName.contains ("Medium") && hard->fileName.contains ("Hard"),
+                   "C3 plays the medium hit softly and the hard hit at full force");
+            CHECK (edge != nullptr && edge->fileName.contains ("Edge"), "D3 plays the edge hit");
+            CHECK (hard != nullptr && std::abs (hard->rootHz - 104.43f) < 0.5f, "and the drum's true pitch is known (G#1, "
+                   + String (hard != nullptr ? hard->rootHz : 0.0f, 1) + " Hz)");
+        }
+
+        // every key of every new instrument makes a clean, healthy sound - promptly
+        for (auto name : { "Elk Hide Frame Drum", "Shaman Rattles", "Nebula Textures" })
+        {
+            const int idx = p.findInList (factory.getChildFile (name));
+            p.stopAllSound(); render (p, out, m, 2, bs);
+            p.loadNow (0, list[(size_t) jmax (0, idx)]);
+            for (auto id : { "bOn", "cOn", "dOn", "morphOn" }) p.params.getParameter (id)->setValueNotifyingHost (0.0f);
+            render (p, out, m, 4, bs);
+            auto inst = p.getDisplayInstrument (0);
+            const int arts = inst != nullptr ? (int) inst->articulations.size() : 0;
+            const std::vector<int> keys = String (name) == "Elk Hide Frame Drum" ? std::vector<int> { 60, 62 }
+                                        : String (name) == "Shaman Rattles"     ? std::vector<int> { 60, 62, 64, 65 }
+                                                                                : std::vector<int> { 48, 62, 64, 69, 84 };
+            for (int art = 0; art < jmax (1, arts); ++art)
+            {
+                p.setArticulation (0, art);
+                for (int key : keys)
+                {
+                    p.stopAllSound(); render (p, out, m, 2, bs);
+                    m.addEvent (MidiMessage::noteOn (1, key, (uint8) 110), 0);
+                    float firstFifth = 0.0f, peak = 0.0f;
+                    // the textures are long swells (Carina builds for ~30 s): judge their peak over the whole
+                    // recording on its own key, and everywhere else just that they start promptly
+                    const bool slow = String (name) == "Nebula Textures";
+                    const int rootKey = slow && inst != nullptr ? inst->articulations[(size_t) art].zones[0].rootNote : -1;
+                    const double secs = ! slow ? 2.0 : (key == rootKey ? 70.0 : 1.0);
+                    const int blocksFifth = (int) (sr * (slow ? 0.3 : 0.2) / bs), blocks = (int) (sr * secs / bs);
+                    for (int b = 0; b < blocks; ++b)
+                    {
+                        p.processBlock (out, m); m.clear();
+                        const float pk = out.getMagnitude (0, bs);
+                        if (b < blocksFifth) firstFifth = jmax (firstFifth, pk);
+                        peak = jmax (peak, pk);
+                    }
+                    m.addEvent (MidiMessage::noteOff (1, key), 0);
+                    const float db = Decibels::gainToDecibels (peak), early = Decibels::gainToDecibels (firstFifth);
+                    const String what = String (name) + " / " + (arts > 1 ? inst->articulations[(size_t) art].name + " / " : String())
+                                        + MidiMessage::getMidiNoteName (key, true, true, 3);
+                    CHECK ((slow && key != rootKey ? true : db > (slow ? -14.0f : -32.0f)) && db < -0.6f && early > (slow ? -55.0f : -45.0f),
+                           what + ": peak " + String (db, 1) + " dB, audible within " + String (slow ? "0.3" : "0.2") + " s (" + String (early, 1) + " dB)");
+                }
+            }
+        }
+        p.setArticulation (0, 0);
+        p.stopAllSound(); render (p, out, m, 2, bs);
+        unsetenv ("SOL_FACTORY_DIR");
+        p.rescanLibrary();
+    }
+
     std::cout << (failures == 0 ? "\nALL PASSED\n" : "\nFAILURES: " + std::to_string (failures) + "\n");
     return failures == 0 ? 0 : 1;
 }

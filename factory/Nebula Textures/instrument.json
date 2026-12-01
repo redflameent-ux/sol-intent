@@ -1,0 +1,13 @@
+{
+  "name": "Nebula Textures",
+  "letRing": true,
+  "tuning": 440,
+  "articulations": [
+    { "name": "Carina", "zones": [
+      { "file": "Carina X-Ray.flac", "root": 62, "lo": 0, "hi": 127, "velLo": 1, "velHi": 127, "gainDb": 14.0, "cents": -7, "start": 0.75 } ] },
+    { "name": "Orion", "zones": [
+      { "file": "Orion X-Ray.flac",  "root": 64, "lo": 0, "hi": 127, "velLo": 1, "velHi": 127, "gainDb": 17.5, "cents": -3, "start": 4.5 } ] },
+    { "name": "Rho", "zones": [
+      { "file": "Rho X-Ray.flac",    "root": 69, "lo": 0, "hi": 127, "velLo": 1, "velHi": 127, "gainDb": 4.0,  "start": 0.26 } ] }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Shaman Rattles",
+  "letRing": true,
+  "tuning": 440,
+  "articulations": [
+    { "name": "Shakes", "zones": [
+      { "file": "Amethyst Gourd Down.flac",    "root": 60, "lo": 60, "hi": 60, "velLo": 1, "velHi": 127, "gainDb": 0.0 },
+      { "file": "Amethyst Gourd Up-Down.flac", "root": 62, "lo": 62, "hi": 62, "velLo": 1, "velHi": 127, "gainDb": 0.0 },
+      { "file": "Turtle Shell Down.flac",      "root": 64, "lo": 64, "hi": 64, "velLo": 1, "velHi": 127, "gainDb": 0.0 },
+      { "file": "Turtle Shell Up-Down.flac",   "root": 65, "lo": 65, "hi": 65, "velLo": 1, "velHi": 127, "gainDb": 0.0, "start": 0.12 }
+    ] }
+  ]
+}

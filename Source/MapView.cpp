@@ -230,7 +230,7 @@ sol::ZoneSpec* MapView::currentZone()
 void MapView::setTarget (const sol::InstrumentInfo& newInfo, int articulation)
 {
     info = newInfo;
-    editable = ! info.isDemo() && info.folder.isDirectory();
+    editable = ! info.isDemo() && ! info.isFactory() && info.folder.isDirectory();   // built-in sounds are read-only
     spec = sol::Library::describe (info);
     if (spec.articulations.empty() && editable) spec.articulations.push_back ({ "Strike", {} });
     for (auto& a : spec.articulations) sol::Library::fillAutoRanges (a);

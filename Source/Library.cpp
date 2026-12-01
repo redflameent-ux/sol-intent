@@ -72,6 +72,23 @@ static juce::File homeFolder()
 
 juce::File Library::defaultLibraryFolder() { return homeFolder().getChildFile ("Library"); }
 
+// Windows: C:\ProgramData\Sol Intent\Factory Library    Mac: /Library/Application Support/Sol Intent/Factory Library
+juce::File Library::factoryFolder()
+{
+    if (auto* dir = std::getenv ("SOL_FACTORY_DIR"))   // for testing
+        return juce::File (juce::String (dir));
+   #if JUCE_MAC
+    return juce::File ("/Library/Application Support/Sol Intent/Factory Library");
+   #else
+    return juce::File::getSpecialLocation (juce::File::commonApplicationDataDirectory).getChildFile ("Sol Intent").getChildFile ("Factory Library");
+   #endif
+}
+
+bool InstrumentInfo::isFactory() const
+{
+    return folder != juce::File() && folder.isAChildOf (Library::factoryFolder());
+}
+
 juce::File Library::presetFolder()
 {
     auto f = homeFolder().getChildFile ("Presets");
@@ -160,6 +177,12 @@ std::vector<InstrumentInfo> Library::scan (const juce::File& root)
 {
     std::vector<InstrumentInfo> out;
     out.push_back ({ "Tibetan Bowls (Chromatic)", "Built-in", juce::File() });
+
+    // the sounds that come with the plugin, then the user's own
+    if (auto factory = factoryFolder(); factory.isDirectory())
+        for (auto& dir : subfolders (factory))
+            if (isInstrumentFolder (dir))
+                out.push_back ({ dir.getFileName(), "Built-in", dir });
 
     if (! root.isDirectory())
         return out;
@@ -327,6 +350,7 @@ static ZoneSpec zoneFromVar (const juce::var& zv)
     z.velHi  = zv.hasProperty ("velHi")  ? (int) zv["velHi"]  : 127;
     z.gainDb = zv.hasProperty ("gainDb") ? (float) (double) zv["gainDb"] : 0.0f;
     z.cents  = zv.hasProperty ("cents")  ? (float) (double) zv["cents"]  : 0.0f;
+    z.startSec = zv.hasProperty ("start") ? juce::jmax (0.0f, (float) (double) zv["start"]) : 0.0f;
     return z;
 }
 
@@ -398,6 +422,7 @@ bool Library::writeSpec (const juce::File& folder, const InstrumentSpec& spec)
             zo->setProperty ("velHi", z.velHi);
             zo->setProperty ("gainDb", z.gainDb);
             if (z.cents != 0.0f) zo->setProperty ("cents", z.cents);
+            if (z.startSec > 0.0f) zo->setProperty ("start", z.startSec);
             zones.add (juce::var (zo));
         }
         ao->setProperty ("zones", zones);
@@ -513,6 +538,7 @@ InstrumentPtr Library::load (const InstrumentInfo& info, juce::AudioFormatManage
             z.loVel = zs.velLo; z.hiVel = zs.velHi;
             z.gain = juce::Decibels::decibelsToGain (zs.gainDb);
             z.rootHz = rootFrequency (zs.root, spec.tuning, zs.cents);
+            z.startSample = juce::jlimit (0, juce::jmax (0, z.audio.getNumSamples() - 1024), (int) std::lround (zs.startSec * z.sampleRate));
             art.zones.push_back (std::move (z));
         }
         art.lowestKey = 127; art.highestKey = 0;
