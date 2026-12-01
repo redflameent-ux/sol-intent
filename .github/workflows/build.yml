@@ -34,6 +34,14 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\SolIntent.iss
 
+      - name: Make an installer for each expansion
+        shell: pwsh
+        run: |
+          Get-ChildItem expansions -Directory | ForEach-Object {
+            & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DExpName=$($_.Name)" installer\Expansion.iss
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
       - name: Zip the plain files too
         shell: pwsh
         run: |
@@ -49,6 +57,12 @@ jobs:
           path: |
             installer/Output/Sol-Intent-Setup.exe
             Sol-Intent-Windows.zip
+
+      # expansions are kept off the public download page - get them from this run's Artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expansions-windows
+          path: installer/Output/Sol-Intent-Expansion-*-Setup.exe
 
       - name: Show what went wrong
         if: failure()
@@ -98,6 +112,16 @@ jobs:
           (cd "$ROOT/Library/Audio/Plug-Ins" && zip -qry "$GITHUB_WORKSPACE/Sol-Intent-Mac.zip" "Components/Sol Intent.component" "VST3/Sol Intent.vst3")
           (cd "$ROOT/Library/Application Support/Sol Intent" && zip -qry "$GITHUB_WORKSPACE/Sol-Intent-Mac.zip" "Factory Library")
 
+      - name: Make an installer for each expansion (.pkg)
+        run: |
+          for d in expansions/*/; do
+            name=$(basename "$d"); slug=${name// /-}
+            pkgbuild --root "$d" --identifier "com.solintent.expansion.$slug" --version 1.0 \
+                     --install-location "/Library/Application Support/Sol Intent/Expansions/$name" \
+                     "Sol-Intent-Expansion-$slug-Mac.pkg"
+          done
+          ls -la Sol-Intent-Expansion-*
+
       - name: Check the AU passes Apple's validator
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
@@ -119,6 +143,12 @@ jobs:
           path: |
             Sol-Intent-Mac.pkg
             Sol-Intent-Mac.zip
+
+      # expansions are kept off the public download page - get them from this run's Artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expansions-mac
+          path: Sol-Intent-Expansion-*-Mac.pkg
 
       - name: Show what went wrong
         if: failure()

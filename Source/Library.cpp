@@ -84,9 +84,17 @@ juce::File Library::factoryFolder()
    #endif
 }
 
+// next to the factory sounds: ...\Sol Intent\Expansions\<expansion name>
+juce::File Library::expansionsFolder()
+{
+    if (auto* dir = std::getenv ("SOL_EXPANSIONS_DIR"))   // for testing
+        return juce::File (juce::String (dir));
+    return factoryFolder().getParentDirectory().getChildFile ("Expansions");
+}
+
 bool InstrumentInfo::isFactory() const
 {
-    return folder != juce::File() && folder.isAChildOf (Library::factoryFolder());
+    return folder != juce::File() && (folder.isAChildOf (Library::factoryFolder()) || folder.isAChildOf (Library::expansionsFolder()));
 }
 
 juce::File Library::presetFolder()
@@ -183,6 +191,18 @@ std::vector<InstrumentInfo> Library::scan (const juce::File& root)
         for (auto& dir : subfolders (factory))
             if (isInstrumentFolder (dir))
                 out.push_back ({ dir.getFileName(), "Built-in", dir });
+
+    // expansions: each folder is one instrument, or a pack of several
+    if (auto exp = expansionsFolder(); exp.isDirectory())
+        for (auto& dir : subfolders (exp))
+        {
+            if (isInstrumentFolder (dir))
+                out.push_back ({ dir.getFileName(), "Expansions", dir });
+            else
+                for (auto& sub : subfolders (dir))
+                    if (isInstrumentFolder (sub))
+                        out.push_back ({ sub.getFileName(), "Expansions", sub });
+        }
 
     if (! root.isDirectory())
         return out;

@@ -3,12 +3,13 @@
 Newest changes first. Every build is on the [Releases page](../../releases/tag/latest).
 
 ## 0.16 (1 Dec 2026): Built-in library
-- **Three new built-in instruments from Cody's recordings**, listed under Built-in after Tibetan Bowls:
+- **Two new built-in instruments from Cody's recordings**, listed under Built-in after Tibetan Bowls:
   - **Elk Hide Frame Drum** (15 inch): C3 is a centre hit (medium below velocity 96, hard above), D3 is the edge. Turn on Choke for tight drum patterns.
   - **Nebula Textures**: three slowly evolving swells, chosen with the articulation menu or keyswitches. **Carina** is in D, **Orion** in E and **Rho** in A. Each plays at its natural pitch on its home key (D3, E3, A3) and spreads across the whole keyboard: lower keys are deeper and slower, higher keys brighter and faster.
-  - **Shaman Rattles**: C3 Amethyst gourd (down), D3 Amethyst gourd (up and down), E3 turtle shell (down), F3 turtle shell (up and down).
+- **Expansions:** add-on sound packs now have their own section in the instrument list, each with its own installer. They install next to the built-in sounds and are read-only too.
+  - **Shaman Rattles** is the first expansion: C3 Amethyst gourd (down), D3 Amethyst gourd (up and down), E3 turtle shell (down), F3 turtle shell (up and down).
 - The installers put these sounds in a shared folder (Windows: C:\ProgramData\Sol Intent, Mac: /Library/Application Support/Sol Intent). Built-in sounds can't be edited on the MAP page, so they stay as delivered.
-- Recordings can now start a little way in, to skip silence at the top (used for the textures and one rattle).
+- Recordings can now start a little way in, to skip silence at the top (used for the textures and one of the rattles).
 - The textures were recorded quietly, so their level has been raised to match the other instruments. The recordings themselves are untouched: they're stored losslessly (FLAC), bit-for-bit identical to the originals.
 
 ## 0.15 (29 Oct 2026): The secret moves with the music

@@ -102,13 +102,14 @@ struct InstrumentInfo
     juce::String name, category;
     juce::File folder;                  // empty = built-in demo
     bool isDemo() const { return folder == juce::File(); }
-    bool isFactory() const;             // one of the sounds that come with the plugin (read-only)
+    bool isFactory() const;             // one of the sounds that come with the plugin or an expansion (read-only)
 };
 
 namespace Library
 {
     juce::File defaultLibraryFolder();
     juce::File factoryFolder();                     // the sounds the installer puts in (shared by every user)
+    juce::File expansionsFolder();                  // add-on sound packs, each installed separately
     juce::File getLibraryFolder();                  // shared by every copy of the plugin
     void setLibraryFolder (const juce::File&);
     void ensureLibraryExists (const juce::File&);

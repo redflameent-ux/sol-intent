@@ -1470,13 +1470,20 @@ int main (int argc, char** argv)
                               .getChildFile ("../../../factory").getFullPathName());
         CHECK (factory.isDirectory(), "the built-in sounds folder is in the project (" + factory.getFullPathName() + ")");
         setenv ("SOL_FACTORY_DIR", factory.getFullPathName().toRawUTF8(), 1);
+        const File expansions (factory.getSiblingFile ("expansions"));
+        setenv ("SOL_EXPANSIONS_DIR", expansions.getFullPathName().toRawUTF8(), 1);
         p.stopAllSound(); render (p, out, m, 2, bs);
         p.rescanLibrary();
         auto& list = p.getInstrumentList();
         StringArray builtIn;
         for (auto& info : list) if (info.category == "Built-in") builtIn.add (info.name);
-        CHECK (builtIn.joinIntoString (", ") == "Tibetan Bowls (Chromatic), Elk Hide Frame Drum, Nebula Textures, Shaman Rattles",
+        CHECK (builtIn.joinIntoString (", ") == "Tibetan Bowls (Chromatic), Elk Hide Frame Drum, Nebula Textures",
                "they're listed under Built-in, after the bowls (" + builtIn.joinIntoString (", ") + ")");
+        StringArray exps;
+        for (auto& info : list) if (info.category == "Expansions") exps.add (info.name);
+        CHECK (exps.joinIntoString (", ") == "Shaman Rattles", "the rattles are an expansion, listed on their own (" + exps.joinIntoString (", ") + ")");
+        const int rattleIdx = p.findInList (expansions.getChildFile ("Shaman Rattles"));
+        CHECK (rattleIdx > 0 && list[(size_t) rattleIdx].isFactory(), "and read-only like the built-in sounds");
         const int drumIdx = p.findInList (factory.getChildFile ("Elk Hide Frame Drum"));
         CHECK (drumIdx > 0 && list[(size_t) drumIdx].isFactory(), "and are marked as built-in (read-only on the MAP page)");
 
@@ -1501,7 +1508,7 @@ int main (int argc, char** argv)
         // every key of every new instrument makes a clean, healthy sound - promptly
         for (auto name : { "Elk Hide Frame Drum", "Shaman Rattles", "Nebula Textures" })
         {
-            const int idx = p.findInList (factory.getChildFile (name));
+            const int idx = p.findInList ((String (name) == "Shaman Rattles" ? expansions : factory).getChildFile (name));
             p.stopAllSound(); render (p, out, m, 2, bs);
             p.loadNow (0, list[(size_t) jmax (0, idx)]);
             for (auto id : { "bOn", "cOn", "dOn", "morphOn" }) p.params.getParameter (id)->setValueNotifyingHost (0.0f);
@@ -1544,6 +1551,7 @@ int main (int argc, char** argv)
         p.setArticulation (0, 0);
         p.stopAllSound(); render (p, out, m, 2, bs);
         unsetenv ("SOL_FACTORY_DIR");
+        unsetenv ("SOL_EXPANSIONS_DIR");
         p.rescanLibrary();
     }
 
